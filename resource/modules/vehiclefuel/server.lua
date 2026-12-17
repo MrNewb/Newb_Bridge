@@ -12,7 +12,8 @@ local function setWhipFuel(vehicle, amount)
     return exports.whip_core:SetVehicleStat(id, 'fuel', math.min(math.max(amount, 0.0), 100.0), 'Newb_Bridge') == true
 end
 
-function vehiclefuel.set(source, vehicle, amount)
+---@param fuelType? string forwarded to providers that keep a fuel type, ignored by the rest
+function vehiclefuel.set(source, vehicle, amount, fuelType)
     source = tonumber(source)
     if not source then return false end
     if not vehicle or not DoesEntityExist(vehicle) then return false end
@@ -24,7 +25,7 @@ function vehiclefuel.set(source, vehicle, amount)
     local netId = NetworkGetNetworkIdFromEntity(vehicle)
     if not netId or netId <= 0 then return false end
 
-    TriggerClientEvent('Newb_Bridge:client:fuelSet', source, netId, amount)
+    TriggerClientEvent('Newb_Bridge:client:fuelSet', source, netId, amount, fuelType)
     return true
 end
 

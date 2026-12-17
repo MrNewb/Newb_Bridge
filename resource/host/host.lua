@@ -101,6 +101,28 @@ return function(context)
         return bridge.theme.css()
     end)
 
+    local STOP_SETTLE_TIMEOUT_MS = 10000
+
+    ---A bridge restart stops every resource that depends on it, and the start-up mount below calls straight into the framework and
+    ---inventory resources. Calling an export of a Lua runtime that is being torn down crashes the server (citizen-scripting-lua), so
+    ---mounting waits until nothing is stopping. On a normal boot nothing is stopping and this returns without yielding.
+    local function waitForStoppingResources()
+        local waited = 0
+        while waited < STOP_SETTLE_TIMEOUT_MS do
+            local stopping = false
+            for i = 0, GetNumResources() - 1 do
+                if GetResourceState(GetResourceByFindIndex(i)) == "stopping" then
+                    stopping = true
+                    break
+                end
+            end
+            if not stopping then return end
+            Wait(100)
+            waited = waited + 100
+        end
+        print(("^3[Newb_Bridge] A resource was still stopping after %d s; mounting modules anyway.^0"):format(STOP_SETTLE_TIMEOUT_MS / 1000))
+    end
+
     local moduleNames = {}
     for module in pairs(providers) do
         moduleNames[#moduleNames + 1] = module
@@ -110,6 +132,8 @@ return function(context)
     for i = 1, #moduleNames do
         local module = moduleNames[i]
         Citizen.CreateThreadNow(function()
+            waitForStoppingResources()
+
             if rawget(bridge, module) == nil then
                 mountModule(bridge, module)
             end

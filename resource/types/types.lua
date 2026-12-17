@@ -753,11 +753,13 @@
 ---Vehicle fuel module API exposed as `bridge.vehiclefuel`.
 ---@class BridgeVehicleFuelClient
 ---@field getResourceName fun(): string|nil Provider resource backing this module (nil when nothing mounted).
----@field set fun(vehicle: number, amount: number) Sets fuel on a local vehicle entity.
+---@field supportsTypes boolean True when the fuel script keeps a fuel type (for example ti_fuel); otherwise `fuelType` is ignored.
+---@field set fun(vehicle: number, amount: number, fuelType?: string) Sets fuel on a local vehicle entity, with a fuel type where the provider supports it.
+---@field get fun(vehicle: number): number?, string? Fuel level (0 to 100) and, where the provider supports it, the fuel type.
 
 ---@class BridgeVehicleFuelServer
 ---@field getResourceName fun(): string|nil Provider resource backing this module (nil when nothing mounted).
----@field set fun(source: number, vehicle: number, amount: number) Asks the player's client to set fuel (via `Newb_Bridge:client:fuelSet`).
+---@field set fun(source: number, vehicle: number, amount: number, fuelType?: string) Asks the player's client to set fuel (via `Newb_Bridge:client:fuelSet`).
 
 ---@alias BridgeVehicleFuel BridgeVehicleFuelClient|BridgeVehicleFuelServer
 

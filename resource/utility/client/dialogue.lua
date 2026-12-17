@@ -719,6 +719,25 @@ local function refreshIfOpen(menuId)
     end
 end
 
+local escapeWatchId = 0
+
+---Last-resort exit for a panel that never drew: Escape closes the open session from Lua, as it does in the panel.
+---Runs only while a session is open; a newer session replaces the watcher.
+local function watchEscape(sessionId)
+    escapeWatchId = escapeWatchId + 1
+    local watchId = escapeWatchId
+
+    CreateThread(function()
+        while escapeWatchId == watchId and activeId == sessionId do
+            if IsDisabledControlJustPressed(0, 200) then
+                closeSession(sessionId, true)
+                return
+            end
+            Wait(0)
+        end
+    end)
+end
+
 local function openSession(menuDef, target)
     if not inRange(target) then return end
 
@@ -739,10 +758,25 @@ local function openSession(menuDef, target)
         onExit = menuDef.onExit,
     }
 
-    setupCamera(target)
-    renderMenu(sessions[sessionId], menuDef, true)
+    -- a menu that throws while building (a failed callback, bad option data) must not leave the camera up with no way out
+    local ok, err = pcall(function()
+        setupCamera(target)
+        renderMenu(sessions[sessionId], menuDef, true)
+    end)
+    if not ok then
+        closeSession(sessionId, true)
+        error(err, 0)
+    end
+
     SetNuiFocus(true, true)
+    watchEscape(sessionId)
 end
+
+RegisterCommand('closedialogue', function()
+    if activeId then closeSession(activeId, true) end
+    SetNuiFocus(false, false)
+    destroyCamera()
+end, false)
 
 local function findOption(menu, optionKey)
     local options = menu.options

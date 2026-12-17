@@ -7,7 +7,7 @@ ServerHelpers.GLOBAL_JOB_COUNTS_KEY = 'newbsJobCounts'
 -- Fallback for getJobCounts/getDutyCountJob/getOnlineCountJob below, used only
 -- if a framework provider module is ever mounted outside the bridge host (see
 -- isHost in attachSharedFrameworkApi). GlobalState[GLOBAL_JOB_COUNTS_KEY]
--- itself is not dead either way: other resources (e.g. Buckshot_PauseMenu, client-side)
+-- itself is not dead either way: other resources (e.g. MrNewb_PauseMenu, client-side)
 -- read it directly, so createDutyCache below keeps publishing to it regardless.
 function ServerHelpers.readGlobalJobCounts(jobName)
     local counts = GlobalState[ServerHelpers.GLOBAL_JOB_COUNTS_KEY]
@@ -314,6 +314,9 @@ function ServerHelpers.attachSharedFrameworkApi(framework, dutyCache, registerUs
         end
 
         AddEventHandler('onResourceStop', function(stoppedResource)
+            -- The bridge itself stopping takes every handler with it; calling the inventory export from a runtime being torn down is a crash.
+            if stoppedResource == GetCurrentResourceName() then return end
+
             for itemName, ownerResource in pairs(itemOwners) do
                 if ownerResource == stoppedResource then
                     itemOwners[itemName] = nil
